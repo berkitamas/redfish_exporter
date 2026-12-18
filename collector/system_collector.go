@@ -294,7 +294,7 @@ func (s *SystemCollector) Collect(ch chan<- prometheus.Metric) {
 			} else if pcieDevices == nil {
 				systemLogContext.WithField("operation", "system.PCIeDevices()").Info("no PCI-E device data found")
 			} else {
-				pcieDevicesFiltered := make(map[string]*redfish.PCIeDevice)
+				pcieDevicesFiltered := make(map[string]*schemas.PCIeDevice)
 				for _, pcieDevice := range pcieDevices {
 					pcieDevicesFiltered[pcieDevice.ID] = pcieDevice
 				}
