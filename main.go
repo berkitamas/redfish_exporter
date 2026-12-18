@@ -2,20 +2,22 @@ package main
 
 import (
 	"io"
+	"log"
 	"net/http"
 	"os"
 	"os/signal"
 	"syscall"
+	"time"
 
+	"github.com/alecthomas/kingpin/v2"
 	alog "github.com/apex/log"
-	kitlog "github.com/go-kit/log"
 	"github.com/jenningsloy318/redfish_exporter/collector"
 	"github.com/prometheus/client_golang/prometheus"
 	"github.com/prometheus/client_golang/prometheus/promhttp"
-	"github.com/prometheus/common/log"
+	"github.com/prometheus/common/promslog"
+	promslogflag "github.com/prometheus/common/promslog/flag"
 	"github.com/prometheus/exporter-toolkit/web"
 	webflag "github.com/prometheus/exporter-toolkit/web/kingpinflag"
-	kingpin "gopkg.in/alecthomas/kingpin.v2"
 )
 
 var (
@@ -30,12 +32,8 @@ var (
 		"config.file",
 		"Path to configuration file.",
 	).String()
-	webConfig     = webflag.AddFlags(kingpin.CommandLine)
-	listenAddress = kingpin.Flag(
-		"web.listen-address",
-		"Address to listen on for web interface and telemetry.",
-	).Default(":9610").String()
-	sc = &SafeConfig{
+	webConfig = webflag.AddFlags(kingpin.CommandLine, ":9610")
+	sc        = &SafeConfig{
 		C: &Config{},
 	}
 	reloadCh chan chan error
@@ -52,12 +50,13 @@ func init() {
 
 func reloadHandler(configLoggerCtx *alog.Entry) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
-		if r.Method == "POST" || r.Method == "PUT" {
+		if r.Method == http.MethodPost || r.Method == http.MethodPut {
 			configLoggerCtx.Info("Triggered configuration reload from /-/reload HTTP endpoint")
 			err := sc.ReloadConfig(*configFile)
 			if err != nil {
 				configLoggerCtx.WithError(err).Error("failed to reload config file")
 				http.Error(w, "failed to reload config file", http.StatusInternalServerError)
+				return
 			}
 			configLoggerCtx.WithField("operation", "sc.ReloadConfig").Info("config file reloaded")
 
@@ -87,7 +86,7 @@ func metricsHandler() http.HandlerFunc {
 		registry := prometheus.NewRegistry()
 		target := r.URL.Query().Get("target")
 		if target == "" {
-			http.Error(w, "'target' parameter must be specified", 400)
+			http.Error(w, "'target' parameter must be specified", http.StatusBadRequest)
 			return
 		}
 		targetLoggerCtx := rootLoggerCtx.WithField("target", target)
@@ -132,10 +131,11 @@ func metricsHandler() http.HandlerFunc {
 }
 
 func main() {
-	log.AddFlags(kingpin.CommandLine)
+	loggingConfig := &promslog.Config{}
+	promslogflag.AddFlags(kingpin.CommandLine, loggingConfig)
 	kingpin.HelpFlag.Short('h')
 	kingpin.Parse()
-	kitlogger := kitlog.NewLogfmtLogger(os.Stderr)
+	logger := promslog.New(loggingConfig)
 
 	configLoggerCtx := rootLoggerCtx.WithField("config", *configFile)
 	configLoggerCtx.Info("starting app")
@@ -180,8 +180,7 @@ func main() {
 	http.Handle("/metrics", promhttp.Handler())
 
 	http.HandleFunc("/", func(w http.ResponseWriter, r *http.Request) {
-		// nolint
-		w.Write([]byte(`<html>
+		if _, err := w.Write([]byte(`<html>
             <head>
             <title>Redfish Exporter</title>
             </head>
@@ -194,13 +193,12 @@ func main() {
 						</form>
 						<p><a href="/metrics">Local metrics</a></p>
             </body>
-            </html>`))
+            </html>`)); err != nil {
+			rootLoggerCtx.WithError(err).Warn("failed to write landing page")
+		}
 	})
 
-	rootLoggerCtx.Infof("app started. listening on %s", *listenAddress)
-	srv := &http.Server{Addr: *listenAddress}
-	err := web.ListenAndServe(srv, *webConfig, kitlogger)
-	if err != nil {
+	if err := web.ListenAndServe(&http.Server{ReadHeaderTimeout: 5 * time.Second}, webConfig, logger); err != nil {
 		log.Fatal(err)
 	}
 }

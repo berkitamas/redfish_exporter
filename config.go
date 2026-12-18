@@ -2,10 +2,10 @@ package main
 
 import (
 	"fmt"
-	"io/ioutil"
+	"os"
 	"sync"
 
-	yaml "gopkg.in/yaml.v2"
+	"go.yaml.in/yaml/v4"
 )
 
 type Config struct {
@@ -27,7 +27,7 @@ type HostConfig struct {
 func (sc *SafeConfig) ReloadConfig(configFile string) error {
 	var c = &Config{}
 
-	yamlFile, err := ioutil.ReadFile(configFile)
+	yamlFile, err := os.ReadFile(configFile) //nolint:gosec // G304: --config.file is supplied by the operator, not by an HTTP request.
 	if err != nil {
 		return err
 	}
@@ -71,7 +71,7 @@ func (sc *SafeConfig) HostConfigForGroup(group string) (*HostConfig, error) {
 	return &HostConfig{}, fmt.Errorf("no credentials found for group %s", group)
 }
 
-func (sc *SafeConfig) AppLogLevel() (string) {
+func (sc *SafeConfig) AppLogLevel() string {
 	sc.Lock()
 	defer sc.Unlock()
 	logLevel := sc.C.Loglevel

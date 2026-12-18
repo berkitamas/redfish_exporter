@@ -2,10 +2,11 @@ package collector
 
 import (
 	"fmt"
+	"strconv"
 	"sync"
 
 	"github.com/prometheus/client_golang/prometheus"
-	"github.com/stmcginnis/gofish/redfish"
+	"github.com/stmcginnis/gofish/schemas"
 )
 
 const (
@@ -33,11 +34,19 @@ func addToMetricMap(metricMap map[string]Metric, subsystem, name, help string, v
 	}
 }
 
-func parseLogService(ch chan<- prometheus.Metric, metrics map[string]Metric, subsystem, collectorID string, logService *redfish.LogService, wg *sync.WaitGroup) (err error) {
+func valueOrZero[T any](value *T) T {
+	if value != nil {
+		return *value
+	}
+	var zero T
+	return zero
+}
+
+func parseLogService(ch chan<- prometheus.Metric, metrics map[string]Metric, subsystem, collectorID string, logService *schemas.LogService, wg *sync.WaitGroup) (err error) {
 	defer wg.Done()
 	logServiceName := logService.Name
 	logServiceID := logService.ID
-	logServiceEnabled := fmt.Sprint(logService.ServiceEnabled)
+	logServiceEnabled := strconv.FormatBool(logService.ServiceEnabled)
 	logServiceOverWritePolicy := string(logService.OverWritePolicy)
 	logServiceState := logService.Status.State
 	logServiceHealthState := logService.Status.Health
@@ -63,14 +72,14 @@ func parseLogService(ch chan<- prometheus.Metric, metrics map[string]Metric, sub
 	return
 }
 
-func parseLogEntry(ch chan<- prometheus.Metric, desc *prometheus.Desc, collectorID, logServiceName, logServiceID string, logEntry *redfish.LogEntry, wg *sync.WaitGroup) {
+func parseLogEntry(ch chan<- prometheus.Metric, desc *prometheus.Desc, collectorID, logServiceName, logServiceID string, logEntry *schemas.LogEntry, wg *sync.WaitGroup) {
 	defer wg.Done()
 	logEntryName := logEntry.Name
 	logEntryID := logEntry.ID
 	logEntryCode := string(logEntry.EntryCode)
 	logEntryType := string(logEntry.EntryType)
 	logEntryMessageID := logEntry.MessageID
-	logEntrySensorNumber := fmt.Sprint(logEntry.SensorNumber)
+	logEntrySensorNumber := strconv.Itoa(valueOrZero(logEntry.SensorNumber))
 	logEntrySensorType := string(logEntry.SensorType)
 	logEntrySeverityState := logEntry.Severity
 

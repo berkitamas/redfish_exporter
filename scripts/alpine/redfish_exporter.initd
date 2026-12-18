@@ -1,0 +1,12 @@
+#!/sbin/openrc-run
+
+command=/usr/bin/redfish_exporter
+command_args="--config.file=/etc/prometheus/redfish_exporter.yml"
+command_user="prometheus:prometheus"
+supervisor=supervise-daemon
+respawn_delay=2
+respawn_max=0
+
+depend() {
+	need net
+}

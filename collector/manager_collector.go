@@ -28,8 +28,8 @@ type ManagerCollector struct {
 
 func createManagerMetricMap() map[string]Metric {
 	managerMetrics := make(map[string]Metric)
-	addToMetricMap(managerMetrics, ManagerSubmanager, "state", fmt.Sprintf("manager state,%s", CommonStateHelp), ManagerLabelNames)
-	addToMetricMap(managerMetrics, ManagerSubmanager, "health_state", fmt.Sprintf("manager health,%s", CommonHealthHelp), ManagerLabelNames)
+	addToMetricMap(managerMetrics, ManagerSubmanager, "state", "manager state,"+CommonStateHelp, ManagerLabelNames)
+	addToMetricMap(managerMetrics, ManagerSubmanager, "health_state", "manager health,"+CommonHealthHelp, ManagerLabelNames)
 	addToMetricMap(managerMetrics, ManagerSubmanager, "power_state", "manager power state", ManagerLabelNames)
 
 	//addToMetricMap(managerMetrics, ManagerSubmanager, "log_service_state", fmt.Sprintf("manager log service state,%s", CommonStateHelp), ManagerLogServiceLabelNames)

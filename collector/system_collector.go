@@ -7,7 +7,7 @@ import (
 	"github.com/apex/log"
 	"github.com/prometheus/client_golang/prometheus"
 	"github.com/stmcginnis/gofish"
-	"github.com/stmcginnis/gofish/redfish"
+	"github.com/stmcginnis/gofish/schemas"
 )
 
 // SystemSubsystem is the system subsystem
@@ -43,53 +43,53 @@ type SystemCollector struct {
 func createSystemMetricMap() map[string]Metric {
 	systemMetrics := make(map[string]Metric)
 
-	addToMetricMap(systemMetrics, SystemSubsystem, "state", fmt.Sprintf("system state,%s", CommonStateHelp), SystemLabelNames)
-	addToMetricMap(systemMetrics, SystemSubsystem, "health_state", fmt.Sprintf("system health,%s", CommonHealthHelp), SystemLabelNames)
+	addToMetricMap(systemMetrics, SystemSubsystem, "state", "system state,"+CommonStateHelp, SystemLabelNames)
+	addToMetricMap(systemMetrics, SystemSubsystem, "health_state", "system health,"+CommonHealthHelp, SystemLabelNames)
 	addToMetricMap(systemMetrics, SystemSubsystem, "power_state", "system power state", SystemLabelNames)
 
-	addToMetricMap(systemMetrics, SystemSubsystem, "total_memory_state", fmt.Sprintf("system overall memory state,%s", CommonStateHelp), SystemLabelNames)
-	addToMetricMap(systemMetrics, SystemSubsystem, "total_memory_health_state", fmt.Sprintf("system overall memory health,%s", CommonHealthHelp), SystemLabelNames)
+	addToMetricMap(systemMetrics, SystemSubsystem, "total_memory_state", "system overall memory state,"+CommonStateHelp, SystemLabelNames)
+	addToMetricMap(systemMetrics, SystemSubsystem, "total_memory_health_state", "system overall memory health,"+CommonHealthHelp, SystemLabelNames)
 	addToMetricMap(systemMetrics, SystemSubsystem, "total_memory_size", "system total memory size, GiB", SystemLabelNames)
 
-	addToMetricMap(systemMetrics, SystemSubsystem, "total_processor_state", fmt.Sprintf("system overall processor state,%s", CommonStateHelp), SystemLabelNames)
-	addToMetricMap(systemMetrics, SystemSubsystem, "total_processor_health_state", fmt.Sprintf("system overall processor health,%s", CommonHealthHelp), SystemLabelNames)
+	addToMetricMap(systemMetrics, SystemSubsystem, "total_processor_state", "system overall processor state,"+CommonStateHelp, SystemLabelNames)
+	addToMetricMap(systemMetrics, SystemSubsystem, "total_processor_health_state", "system overall processor health,"+CommonHealthHelp, SystemLabelNames)
 	addToMetricMap(systemMetrics, SystemSubsystem, "total_processor_count", "system total processor count", SystemLabelNames)
 
-	addToMetricMap(systemMetrics, SystemSubsystem, "memory_state", fmt.Sprintf("system memory state,%s", CommonStateHelp), SystemMemoryLabelNames)
-	addToMetricMap(systemMetrics, SystemSubsystem, "memory_health_state", fmt.Sprintf("system memory health state,%s", CommonHealthHelp), SystemMemoryLabelNames)
+	addToMetricMap(systemMetrics, SystemSubsystem, "memory_state", "system memory state,"+CommonStateHelp, SystemMemoryLabelNames)
+	addToMetricMap(systemMetrics, SystemSubsystem, "memory_health_state", "system memory health state,"+CommonHealthHelp, SystemMemoryLabelNames)
 	addToMetricMap(systemMetrics, SystemSubsystem, "memory_capacity", "system memory capacity, MiB", SystemMemoryLabelNames)
 
-	addToMetricMap(systemMetrics, SystemSubsystem, "processor_state", fmt.Sprintf("system processor state,%s", CommonStateHelp), SystemProcessorLabelNames)
-	addToMetricMap(systemMetrics, SystemSubsystem, "processor_health_state", fmt.Sprintf("system processor health state,%s", CommonHealthHelp), SystemProcessorLabelNames)
+	addToMetricMap(systemMetrics, SystemSubsystem, "processor_state", "system processor state,"+CommonStateHelp, SystemProcessorLabelNames)
+	addToMetricMap(systemMetrics, SystemSubsystem, "processor_health_state", "system processor health state,"+CommonHealthHelp, SystemProcessorLabelNames)
 	addToMetricMap(systemMetrics, SystemSubsystem, "processor_total_threads", "system processor total threads", SystemProcessorLabelNames)
 	addToMetricMap(systemMetrics, SystemSubsystem, "processor_total_cores", "system processor total cores", SystemProcessorLabelNames)
 
-	addToMetricMap(systemMetrics, SystemSubsystem, "simple_storage_device_state", fmt.Sprintf("system simple storage device state,%s", CommonStateHelp), SystemDeviceLabelNames)
-	addToMetricMap(systemMetrics, SystemSubsystem, "simple_storage_device_health_state", fmt.Sprintf("system simple storage device health state,%s", CommonHealthHelp), SystemDeviceLabelNames)
+	addToMetricMap(systemMetrics, SystemSubsystem, "simple_storage_device_state", "system simple storage device state,"+CommonStateHelp, SystemDeviceLabelNames)
+	addToMetricMap(systemMetrics, SystemSubsystem, "simple_storage_device_health_state", "system simple storage device health state,"+CommonHealthHelp, SystemDeviceLabelNames)
 
-	addToMetricMap(systemMetrics, SystemSubsystem, "storage_volume_state", fmt.Sprintf("system storage volume state,%s", CommonStateHelp), SystemVolumeLabelNames)
-	addToMetricMap(systemMetrics, SystemSubsystem, "storage_volume_health_state", fmt.Sprintf("system storage volume health state,%s", CommonHealthHelp), SystemVolumeLabelNames)
+	addToMetricMap(systemMetrics, SystemSubsystem, "storage_volume_state", "system storage volume state,"+CommonStateHelp, SystemVolumeLabelNames)
+	addToMetricMap(systemMetrics, SystemSubsystem, "storage_volume_health_state", "system storage volume health state,"+CommonHealthHelp, SystemVolumeLabelNames)
 	addToMetricMap(systemMetrics, SystemSubsystem, "storage_volume_capacity", "system storage volume capacity, Bytes", SystemVolumeLabelNames)
 
-	addToMetricMap(systemMetrics, SystemSubsystem, "storage_drive_state", fmt.Sprintf("system storage drive state,%s", CommonStateHelp), SystemDriveLabelNames)
-	addToMetricMap(systemMetrics, SystemSubsystem, "storage_drive_health_state", fmt.Sprintf("system storage drive health state,%s", CommonHealthHelp), SystemDriveLabelNames)
+	addToMetricMap(systemMetrics, SystemSubsystem, "storage_drive_state", "system storage drive state,"+CommonStateHelp, SystemDriveLabelNames)
+	addToMetricMap(systemMetrics, SystemSubsystem, "storage_drive_health_state", "system storage drive health state,"+CommonHealthHelp, SystemDriveLabelNames)
 	addToMetricMap(systemMetrics, SystemSubsystem, "storage_drive_capacity", "system storage drive capacity, Bytes", SystemDriveLabelNames)
 
-	addToMetricMap(systemMetrics, SystemSubsystem, "storage_controller_state", fmt.Sprintf("system storage controller state,%s", CommonStateHelp), SystemStorageControllerLabelNames)
-	addToMetricMap(systemMetrics, SystemSubsystem, "storage_controller_health_state", fmt.Sprintf("system storage controller health state,%s", CommonHealthHelp), SystemStorageControllerLabelNames)
+	addToMetricMap(systemMetrics, SystemSubsystem, "storage_controller_state", "system storage controller state,"+CommonStateHelp, SystemStorageControllerLabelNames)
+	addToMetricMap(systemMetrics, SystemSubsystem, "storage_controller_health_state", "system storage controller health state,"+CommonHealthHelp, SystemStorageControllerLabelNames)
 
-	addToMetricMap(systemMetrics, SystemSubsystem, "pcie_device_state", fmt.Sprintf("system pcie device state,%s", CommonStateHelp), SystemPCIeDeviceLabelNames)
-	addToMetricMap(systemMetrics, SystemSubsystem, "pcie_device_health_state", fmt.Sprintf("system pcie device health state,%s", CommonHealthHelp), SystemPCIeDeviceLabelNames)
+	addToMetricMap(systemMetrics, SystemSubsystem, "pcie_device_state", "system pcie device state,"+CommonStateHelp, SystemPCIeDeviceLabelNames)
+	addToMetricMap(systemMetrics, SystemSubsystem, "pcie_device_health_state", "system pcie device health state,"+CommonHealthHelp, SystemPCIeDeviceLabelNames)
 
-	addToMetricMap(systemMetrics, SystemSubsystem, "pcie_function_state", fmt.Sprintf("system pcie function state,%s", CommonStateHelp), SystemPCIeFunctionLabelNames)
-	addToMetricMap(systemMetrics, SystemSubsystem, "pcie_function_health_state", fmt.Sprintf("system pcie device function state,%s", CommonHealthHelp), SystemPCIeFunctionLabelNames)
+	addToMetricMap(systemMetrics, SystemSubsystem, "pcie_function_state", "system pcie function state,"+CommonStateHelp, SystemPCIeFunctionLabelNames)
+	addToMetricMap(systemMetrics, SystemSubsystem, "pcie_function_health_state", "system pcie device function state,"+CommonHealthHelp, SystemPCIeFunctionLabelNames)
 
-	addToMetricMap(systemMetrics, SystemSubsystem, "network_interface_state", fmt.Sprintf("system network interface state,%s", CommonStateHelp), SystemNetworkInterfaceLabelNames)
-	addToMetricMap(systemMetrics, SystemSubsystem, "network_interface_health_state", fmt.Sprintf("system network interface health state,%s", CommonHealthHelp), SystemNetworkInterfaceLabelNames)
+	addToMetricMap(systemMetrics, SystemSubsystem, "network_interface_state", "system network interface state,"+CommonStateHelp, SystemNetworkInterfaceLabelNames)
+	addToMetricMap(systemMetrics, SystemSubsystem, "network_interface_health_state", "system network interface health state,"+CommonHealthHelp, SystemNetworkInterfaceLabelNames)
 
-	addToMetricMap(systemMetrics, SystemSubsystem, "ethernet_interface_state", fmt.Sprintf("system ethernet interface state,%s", CommonStateHelp), SystemEthernetInterfaceLabelNames)
-	addToMetricMap(systemMetrics, SystemSubsystem, "ethernet_interface_health_state", fmt.Sprintf("system ethernet interface health state,%s", CommonHealthHelp), SystemEthernetInterfaceLabelNames)
-	addToMetricMap(systemMetrics, SystemSubsystem, "ethernet_interface_link_status", fmt.Sprintf("system ethernet interface link status,%s", CommonLinkHelp), SystemEthernetInterfaceLabelNames)
+	addToMetricMap(systemMetrics, SystemSubsystem, "ethernet_interface_state", "system ethernet interface state,"+CommonStateHelp, SystemEthernetInterfaceLabelNames)
+	addToMetricMap(systemMetrics, SystemSubsystem, "ethernet_interface_health_state", "system ethernet interface health state,"+CommonHealthHelp, SystemEthernetInterfaceLabelNames)
+	addToMetricMap(systemMetrics, SystemSubsystem, "ethernet_interface_link_status", "system ethernet interface link status,"+CommonLinkHelp, SystemEthernetInterfaceLabelNames)
 	addToMetricMap(systemMetrics, SystemSubsystem, "ethernet_interface_link_enabled", "system ethernet interface if the link is enabled", SystemEthernetInterfaceLabelNames)
 
 	//addToMetricMap(systemMetrics, SystemSubsystem, "log_service_state", fmt.Sprintf("system log service state,%s", CommonStateHelp), SystemLogServiceLabelNames)
@@ -146,12 +146,10 @@ func (s *SystemCollector) Collect(ch chan<- prometheus.Metric) {
 			systemPowerState := system.PowerState
 			systemState := system.Status.State
 			systemHealthState := system.Status.Health
-			systemTotalProcessorCount := system.ProcessorSummary.Count
-			systemTotalProcessorsState := system.ProcessorSummary.Status.State
-			systemTotalProcessorsHealthState := system.ProcessorSummary.Status.Health
-			systemTotalMemoryState := system.MemorySummary.Status.State
-			systemTotalMemoryHealthState := system.MemorySummary.Status.Health
-			systemTotalMemoryAmount := system.MemorySummary.TotalSystemMemoryGiB
+			systemTotalProcessorCount := valueOrZero(system.ProcessorSummary.Count)
+			processorSummaryStatus := system.ProcessorSummary.Status //nolint:staticcheck // SA1019: Processor metrics use the processor summary state and health, not system-wide conditions.
+			memorySummaryStatus := system.MemorySummary.Status       //nolint:staticcheck // SA1019: Memory metrics use the memory summary state and health, not system-wide conditions.
+			systemTotalMemoryAmount := valueOrZero(system.MemorySummary.TotalSystemMemoryGiB)
 
 			systemLabelValues := []string{systemHostName, "system", SystemID}
 			if systemHealthStateValue, ok := parseCommonStatusHealth(systemHealthState); ok {
@@ -163,18 +161,18 @@ func (s *SystemCollector) Collect(ch chan<- prometheus.Metric) {
 			if systemPowerStateValue, ok := parseCommonPowerState(systemPowerState); ok {
 				ch <- prometheus.MustNewConstMetric(s.metrics["system_power_state"].desc, prometheus.GaugeValue, systemPowerStateValue, systemLabelValues...)
 			}
-			if systemTotalProcessorsStateValue, ok := parseCommonStatusState(systemTotalProcessorsState); ok {
+			if systemTotalProcessorsStateValue, ok := parseCommonStatusState(processorSummaryStatus.State); ok {
 				ch <- prometheus.MustNewConstMetric(s.metrics["system_total_processor_state"].desc, prometheus.GaugeValue, systemTotalProcessorsStateValue, systemLabelValues...)
 				ch <- prometheus.MustNewConstMetric(s.metrics["system_total_processor_count"].desc, prometheus.GaugeValue, float64(systemTotalProcessorCount), systemLabelValues...)
 			}
-			if systemTotalProcessorsHealthStateValue, ok := parseCommonStatusHealth(systemTotalProcessorsHealthState); ok {
+			if systemTotalProcessorsHealthStateValue, ok := parseCommonStatusHealth(processorSummaryStatus.Health); ok {
 				ch <- prometheus.MustNewConstMetric(s.metrics["system_total_processor_health_state"].desc, prometheus.GaugeValue, systemTotalProcessorsHealthStateValue, systemLabelValues...)
 			}
-			if systemTotalMemoryStateValue, ok := parseCommonStatusState(systemTotalMemoryState); ok {
+			if systemTotalMemoryStateValue, ok := parseCommonStatusState(memorySummaryStatus.State); ok {
 				ch <- prometheus.MustNewConstMetric(s.metrics["system_total_memory_state"].desc, prometheus.GaugeValue, systemTotalMemoryStateValue, systemLabelValues...)
 				ch <- prometheus.MustNewConstMetric(s.metrics["system_total_memory_size"].desc, prometheus.GaugeValue, float64(systemTotalMemoryAmount), systemLabelValues...)
 			}
-			if systemTotalMemoryHealthStateValue, ok := parseCommonStatusHealth(systemTotalMemoryHealthState); ok {
+			if systemTotalMemoryHealthStateValue, ok := parseCommonStatusHealth(memorySummaryStatus.Health); ok {
 				ch <- prometheus.MustNewConstMetric(s.metrics["system_total_memory_health_state"].desc, prometheus.GaugeValue, systemTotalMemoryHealthStateValue, systemLabelValues...)
 			}
 
@@ -333,11 +331,11 @@ func (s *SystemCollector) Collect(ch chan<- prometheus.Metric) {
 			}
 
 			//process simple storage
-			simpleStorages, err := system.SimpleStorages()
+			simpleStorages, err := system.SimpleStorage()
 			if err != nil {
-				systemLogContext.WithField("operation", "system.SimpleStorages()").WithError(err).Error("error getting simple storage data from system")
+				systemLogContext.WithField("operation", "system.SimpleStorage()").WithError(err).Error("error getting simple storage data from system")
 			} else if simpleStorages == nil {
-				systemLogContext.WithField("operation", "system.SimpleStorages()").Info("no simple storage data found")
+				systemLogContext.WithField("operation", "system.SimpleStorage()").Info("no simple storage data found")
 			} else {
 				for _, simpleStorage := range simpleStorages {
 					devices := simpleStorage.Devices
@@ -393,12 +391,12 @@ func (s *SystemCollector) Collect(ch chan<- prometheus.Metric) {
 	}
 }
 
-func parseMemory(ch chan<- prometheus.Metric, systemHostName string, memory *redfish.Memory, wg *sync.WaitGroup) {
+func parseMemory(ch chan<- prometheus.Metric, systemHostName string, memory *schemas.Memory, wg *sync.WaitGroup) {
 	defer wg.Done()
 	memoryName := memory.Name
 	memoryID := memory.ID
 	//memoryDeviceLocator := memory.DeviceLocator
-	memoryCapacityMiB := memory.CapacityMiB
+	memoryCapacityMiB := valueOrZero(memory.CapacityMiB)
 	memoryState := memory.Status.State
 	memoryHealthState := memory.Status.Health
 
@@ -413,12 +411,12 @@ func parseMemory(ch chan<- prometheus.Metric, systemHostName string, memory *red
 
 }
 
-func parseProcessor(ch chan<- prometheus.Metric, systemHostName string, processor *redfish.Processor, wg *sync.WaitGroup) {
+func parseProcessor(ch chan<- prometheus.Metric, systemHostName string, processor *schemas.Processor, wg *sync.WaitGroup) {
 	defer wg.Done()
 	processorName := processor.Name
 	processorID := processor.ID
-	processorTotalCores := processor.TotalCores
-	processorTotalThreads := processor.TotalThreads
+	processorTotalCores := valueOrZero(processor.TotalCores)
+	processorTotalThreads := valueOrZero(processor.TotalThreads)
 	processorState := processor.Status.State
 	processorHelathState := processor.Status.Health
 
@@ -433,11 +431,11 @@ func parseProcessor(ch chan<- prometheus.Metric, systemHostName string, processo
 	ch <- prometheus.MustNewConstMetric(systemMetrics["system_processor_total_threads"].desc, prometheus.GaugeValue, float64(processorTotalThreads), systemProcessorLabelValues...)
 	ch <- prometheus.MustNewConstMetric(systemMetrics["system_processor_total_cores"].desc, prometheus.GaugeValue, float64(processorTotalCores), systemProcessorLabelValues...)
 }
-func parseVolume(ch chan<- prometheus.Metric, systemHostName string, volume *redfish.Volume, wg *sync.WaitGroup) {
+func parseVolume(ch chan<- prometheus.Metric, systemHostName string, volume *schemas.Volume, wg *sync.WaitGroup) {
 	defer wg.Done()
 	volumeName := volume.Name
 	volumeID := volume.ID
-	volumeCapacityBytes := volume.CapacityBytes
+	volumeCapacityBytes := valueOrZero(volume.CapacityBytes)
 	volumeState := volume.Status.State
 	volumeHealthState := volume.Status.Health
 	systemVolumeLabelValues := []string{systemHostName, "volume", volumeName, volumeID}
@@ -449,7 +447,7 @@ func parseVolume(ch chan<- prometheus.Metric, systemHostName string, volume *red
 	}
 	ch <- prometheus.MustNewConstMetric(systemMetrics["system_storage_volume_capacity"].desc, prometheus.GaugeValue, float64(volumeCapacityBytes), systemVolumeLabelValues...)
 }
-func parseDevice(ch chan<- prometheus.Metric, systemHostName string, device redfish.Device, wg *sync.WaitGroup) {
+func parseDevice(ch chan<- prometheus.Metric, systemHostName string, device schemas.Device, wg *sync.WaitGroup) {
 	defer wg.Done()
 	deviceName := device.Name
 	deviceState := device.Status.State
@@ -462,11 +460,11 @@ func parseDevice(ch chan<- prometheus.Metric, systemHostName string, device redf
 		ch <- prometheus.MustNewConstMetric(systemMetrics["system_simple_storage_device_health_state"].desc, prometheus.GaugeValue, deviceHealthStateValue, systemDeviceLabelValues...)
 	}
 }
-func parseDrive(ch chan<- prometheus.Metric, systemHostName string, drive *redfish.Drive, wg *sync.WaitGroup) {
+func parseDrive(ch chan<- prometheus.Metric, systemHostName string, drive *schemas.Drive, wg *sync.WaitGroup) {
 	defer wg.Done()
 	driveName := drive.Name
 	driveID := drive.ID
-	driveCapacityBytes := drive.CapacityBytes
+	driveCapacityBytes := valueOrZero(drive.CapacityBytes)
 	driveState := drive.Status.State
 	driveHealthState := drive.Status.Health
 	systemdriveLabelValues := []string{systemHostName, "drive", driveName, driveID}
@@ -479,7 +477,7 @@ func parseDrive(ch chan<- prometheus.Metric, systemHostName string, drive *redfi
 	ch <- prometheus.MustNewConstMetric(systemMetrics["system_storage_drive_capacity"].desc, prometheus.GaugeValue, float64(driveCapacityBytes), systemdriveLabelValues...)
 }
 
-func parsePcieDevice(ch chan<- prometheus.Metric, systemHostName string, pcieDevice *redfish.PCIeDevice, wg *sync.WaitGroup) {
+func parsePcieDevice(ch chan<- prometheus.Metric, systemHostName string, pcieDevice *schemas.PCIeDevice, wg *sync.WaitGroup) {
 	defer wg.Done()
 	pcieDeviceName := pcieDevice.Name
 	pcieDeviceID := pcieDevice.ID
@@ -498,7 +496,7 @@ func parsePcieDevice(ch chan<- prometheus.Metric, systemHostName string, pcieDev
 	}
 }
 
-func parseNetworkInterface(ch chan<- prometheus.Metric, systemHostName string, networkInterface *redfish.NetworkInterface, wg *sync.WaitGroup) {
+func parseNetworkInterface(ch chan<- prometheus.Metric, systemHostName string, networkInterface *schemas.NetworkInterface, wg *sync.WaitGroup) {
 	defer wg.Done()
 	networkInterfaceName := networkInterface.Name
 	networkInterfaceID := networkInterface.ID
@@ -514,7 +512,7 @@ func parseNetworkInterface(ch chan<- prometheus.Metric, systemHostName string, n
 	}
 }
 
-func parseEthernetInterface(ch chan<- prometheus.Metric, systemHostName string, ethernetInterface *redfish.EthernetInterface, wg *sync.WaitGroup) {
+func parseEthernetInterface(ch chan<- prometheus.Metric, systemHostName string, ethernetInterface *schemas.EthernetInterface, wg *sync.WaitGroup) {
 	defer wg.Done()
 	//ethernetInterfaceODataIDslice := strings.Split(ethernetInterface.ODataID, "/")
 	//ethernetInterfaceName := ethernetInterfaceODataIDslice[len(ethernetInterfaceODataIDslice)-1]
@@ -522,7 +520,7 @@ func parseEthernetInterface(ch chan<- prometheus.Metric, systemHostName string, 
 	ethernetInterfaceID := ethernetInterface.ID
 	ethernetInterfaceLinkStatus := ethernetInterface.LinkStatus
 	ethernetInterfaceEnabled := ethernetInterface.InterfaceEnabled
-	ethernetInterfaceSpeed := fmt.Sprintf("%d Mbps", ethernetInterface.SpeedMbps)
+	ethernetInterfaceSpeed := fmt.Sprintf("%d Mbps", valueOrZero(ethernetInterface.SpeedMbps))
 	ethernetInterfaceState := ethernetInterface.Status.State
 	ethernetInterfaceHealthState := ethernetInterface.Status.Health
 	systemEthernetInterfaceLabelValues := []string{systemHostName, "ethernet_interface", ethernetInterfaceName, ethernetInterfaceID, ethernetInterfaceSpeed}
@@ -539,10 +537,10 @@ func parseEthernetInterface(ch chan<- prometheus.Metric, systemHostName string, 
 	ch <- prometheus.MustNewConstMetric(systemMetrics["system_ethernet_interface_link_enabled"].desc, prometheus.GaugeValue, boolToFloat64(ethernetInterfaceEnabled), systemEthernetInterfaceLabelValues...)
 }
 
-func parsePcieFunction(ch chan<- prometheus.Metric, systemHostName string, pcieFunction *redfish.PCIeFunction, wg *sync.WaitGroup) {
+func parsePcieFunction(ch chan<- prometheus.Metric, systemHostName string, pcieFunction *schemas.PCIeFunction, wg *sync.WaitGroup) {
 	defer wg.Done()
 	pcieFunctionName := pcieFunction.Name
-	pcieFunctionID := fmt.Sprint(pcieFunction.ID)
+	pcieFunctionID := pcieFunction.ID
 	pciFunctionDeviceclass := fmt.Sprint(pcieFunction.DeviceClass)
 	pciFunctionType := fmt.Sprint(pcieFunction.FunctionType)
 	pciFunctionState := pcieFunction.Status.State

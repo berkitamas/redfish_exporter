@@ -1,16 +1,13 @@
 package collector
 
 import (
-	"bytes"
-	"fmt"
 	"sync"
 	"time"
 
 	"github.com/apex/log"
 	"github.com/prometheus/client_golang/prometheus"
-	gofish "github.com/stmcginnis/gofish"
-	gofishcommon "github.com/stmcginnis/gofish/common"
-	redfish "github.com/stmcginnis/gofish/redfish"
+	"github.com/stmcginnis/gofish"
+	"github.com/stmcginnis/gofish/schemas"
 )
 
 // Metric name parts.
@@ -103,7 +100,7 @@ func (r *RedfishCollector) Collect(ch chan<- prometheus.Metric) {
 
 func newRedfishClient(host string, username string, password string) (*gofish.APIClient, error) {
 
-	url := fmt.Sprintf("https://%s", host)
+	url := "https://" + host
 
 	config := gofish.ClientConfig{
 		Endpoint:              url,
@@ -119,84 +116,91 @@ func newRedfishClient(host string, username string, password string) (*gofish.AP
 	return redfishClient, nil
 }
 
-func parseCommonStatusHealth(status gofishcommon.Health) (float64, bool) {
-	if bytes.Equal([]byte(status), []byte("OK")) {
-		return float64(1), true
-	} else if bytes.Equal([]byte(status), []byte("Warning")) {
-		return float64(2), true
-	} else if bytes.Equal([]byte(status), []byte("Critical")) {
-		return float64(3), true
+func parseCommonStatusHealth(status schemas.Health) (float64, bool) {
+	switch status {
+	case "OK":
+		return 1, true
+	case "Warning":
+		return 2, true
+	case "Critical":
+		return 3, true
+	default:
+		return 0, false
 	}
-	return float64(0), false
 }
 
-func parseCommonStatusState(status gofishcommon.State) (float64, bool) {
-
-	if bytes.Equal([]byte(status), []byte("")) {
-		return float64(0), false
-	} else if bytes.Equal([]byte(status), []byte("Enabled")) {
-		return float64(1), true
-	} else if bytes.Equal([]byte(status), []byte("Disabled")) {
-		return float64(2), true
-	} else if bytes.Equal([]byte(status), []byte("StandbyOffinline")) {
-		return float64(3), true
-	} else if bytes.Equal([]byte(status), []byte("StandbySpare")) {
-		return float64(4), true
-	} else if bytes.Equal([]byte(status), []byte("InTest")) {
-		return float64(5), true
-	} else if bytes.Equal([]byte(status), []byte("Starting")) {
-		return float64(6), true
-	} else if bytes.Equal([]byte(status), []byte("Absent")) {
-		return float64(7), true
-	} else if bytes.Equal([]byte(status), []byte("UnavailableOffline")) {
-		return float64(8), true
-	} else if bytes.Equal([]byte(status), []byte("Deferring")) {
-		return float64(9), true
-	} else if bytes.Equal([]byte(status), []byte("Quiesced")) {
-		return float64(10), true
-	} else if bytes.Equal([]byte(status), []byte("Updating")) {
-		return float64(11), true
+func parseCommonStatusState(status schemas.State) (float64, bool) {
+	switch status {
+	case "Enabled":
+		return 1, true
+	case "Disabled":
+		return 2, true
+	case "StandbyOffinline":
+		return 3, true
+	case "StandbySpare":
+		return 4, true
+	case "InTest":
+		return 5, true
+	case "Starting":
+		return 6, true
+	case "Absent":
+		return 7, true
+	case "UnavailableOffline":
+		return 8, true
+	case "Deferring":
+		return 9, true
+	case "Quiesced":
+		return 10, true
+	case "Updating":
+		return 11, true
+	default:
+		return 0, false
 	}
-	return float64(0), false
 }
 
-func parseCommonSeverityState(severity redfish.EventSeverity) (float64, bool) {
-	if bytes.Equal([]byte(severity), []byte("OK")) {
-		return float64(1), true
-	} else if bytes.Equal([]byte(severity), []byte("Warning")) {
-		return float64(2), true
-	} else if bytes.Equal([]byte(severity), []byte("Critical")) {
-		return float64(3), true
+func parseCommonSeverityState(severity schemas.EventSeverity) (float64, bool) {
+	switch severity {
+	case "OK":
+		return 1, true
+	case "Warning":
+		return 2, true
+	case "Critical":
+		return 3, true
+	default:
+		return 0, false
 	}
-	return float64(0), false
 }
 
-func parseCommonPowerState(status redfish.PowerState) (float64, bool) {
-	if bytes.Equal([]byte(status), []byte("On")) {
-		return float64(1), true
-	} else if bytes.Equal([]byte(status), []byte("Off")) {
-		return float64(2), true
-	} else if bytes.Equal([]byte(status), []byte("PoweringOn")) {
-		return float64(3), true
-	} else if bytes.Equal([]byte(status), []byte("PoweringOff")) {
-		return float64(4), true
+func parseCommonPowerState(status schemas.PowerState) (float64, bool) {
+	switch status {
+	case "On":
+		return 1, true
+	case "Off":
+		return 2, true
+	case "PoweringOn":
+		return 3, true
+	case "PoweringOff":
+		return 4, true
+	default:
+		return 0, false
 	}
-	return float64(0), false
 }
 
-func parseLinkStatus(status redfish.LinkStatus) (float64, bool) {
-	if bytes.Equal([]byte(status), []byte("LinkUp")) {
-		return float64(1), true
-	} else if bytes.Equal([]byte(status), []byte("NoLink")) {
-		return float64(2), true
-	} else if bytes.Equal([]byte(status), []byte("LinkDown")) {
-		return float64(3), true
+func parseLinkStatus(status schemas.LinkStatus) (float64, bool) {
+	switch status {
+	case "LinkUp":
+		return 1, true
+	case "NoLink":
+		return 2, true
+	case "LinkDown":
+		return 3, true
+	default:
+		return 0, false
 	}
-	return float64(0), false
 }
 
-func parsePortLinkStatus(status redfish.PortLinkStatus) (float64, bool) {
-	if bytes.Equal([]byte(status), []byte("Up")) {
+func parsePortLinkStatus(status schemas.NetworkPortLinkStatus) (float64, bool) {
+	if status == "Up" {
 		return float64(1), true
 	}
 	return float64(0), false
@@ -210,27 +214,26 @@ func boolToFloat64(data bool) float64 {
 
 }
 
-func parsePhySecReArmMethod(method redfish.IntrusionSensorReArm) (float64, bool) {
-	if bytes.Equal([]byte(method), []byte("Manual")) {
-		return float64(1), true
+func parsePhySecReArmMethod(method schemas.IntrusionSensorReArm) (float64, bool) {
+	switch method {
+	case "Manual":
+		return 1, true
+	case "Automatic":
+		return 2, true
+	default:
+		return 0, false
 	}
-	if bytes.Equal([]byte(method), []byte("Automatic")) {
-		return float64(2), true
-	}
-
-	return float64(0), false
 }
 
-func parsePhySecIntrusionSensor(method redfish.IntrusionSensor) (float64, bool) {
-	if bytes.Equal([]byte(method), []byte("Normal")) {
-		return float64(1), true
+func parsePhySecIntrusionSensor(method schemas.IntrusionSensor) (float64, bool) {
+	switch method {
+	case "Normal":
+		return 1, true
+	case "TamperingDetected":
+		return 2, true
+	case "HardwareIntrusion":
+		return 3, true
+	default:
+		return 0, false
 	}
-	if bytes.Equal([]byte(method), []byte("TamperingDetected")) {
-		return float64(2), true
-	}
-	if bytes.Equal([]byte(method), []byte("HardwareIntrusion")) {
-		return float64(3), true
-	}
-
-	return float64(0), false
 }

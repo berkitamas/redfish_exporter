@@ -3,13 +3,14 @@ package collector
 import (
 	"fmt"
 	"math"
+	"strconv"
 	"strings"
 	"sync"
 
 	"github.com/apex/log"
 	"github.com/prometheus/client_golang/prometheus"
 	"github.com/stmcginnis/gofish"
-	"github.com/stmcginnis/gofish/redfish"
+	"github.com/stmcginnis/gofish/schemas"
 )
 
 // ChassisSubsystem is the chassis subsystem
@@ -41,16 +42,16 @@ type ChassisCollector struct {
 
 func createChassisMetricMap() map[string]Metric {
 	chassisMetrics := make(map[string]Metric)
-	addToMetricMap(chassisMetrics, ChassisSubsystem, "health", fmt.Sprintf("health of chassis,%s", CommonHealthHelp), ChassisLabelNames)
-	addToMetricMap(chassisMetrics, ChassisSubsystem, "state", fmt.Sprintf("state of chassis,%s", CommonStateHelp), ChassisLabelNames)
+	addToMetricMap(chassisMetrics, ChassisSubsystem, "health", "health of chassis,"+CommonHealthHelp, ChassisLabelNames)
+	addToMetricMap(chassisMetrics, ChassisSubsystem, "state", "state of chassis,"+CommonStateHelp, ChassisLabelNames)
 	addToMetricMap(chassisMetrics, ChassisSubsystem, "model_info", "organization responsible for producing the chassis, the name by which the manufacturer generally refers to the chassis, and a part number and sku assigned by the organization that is responsible for producing or manufacturing the chassis", ChassisModel)
 
-	addToMetricMap(chassisMetrics, ChassisSubsystem, "temperature_sensor_state", fmt.Sprintf("status state of temperature on this chassis component,%s", CommonStateHelp), ChassisTemperatureLabelNames)
-	addToMetricMap(chassisMetrics, ChassisSubsystem, "temperature_sensor_health", fmt.Sprintf("status health of temperature on this chassis component,%s", CommonStateHelp), ChassisTemperatureLabelNames)
+	addToMetricMap(chassisMetrics, ChassisSubsystem, "temperature_sensor_state", "status state of temperature on this chassis component,"+CommonStateHelp, ChassisTemperatureLabelNames)
+	addToMetricMap(chassisMetrics, ChassisSubsystem, "temperature_sensor_health", "status health of temperature on this chassis component,"+CommonStateHelp, ChassisTemperatureLabelNames)
 	addToMetricMap(chassisMetrics, ChassisSubsystem, "temperature_celsius", "celsius of temperature on this chassis component", ChassisTemperatureLabelNames)
 
-	addToMetricMap(chassisMetrics, ChassisSubsystem, "fan_health", fmt.Sprintf("fan health on this chassis component,%s", CommonHealthHelp), ChassisFanLabelNames)
-	addToMetricMap(chassisMetrics, ChassisSubsystem, "fan_state", fmt.Sprintf("fan state on this chassis component,%s", CommonStateHelp), ChassisFanLabelNames)
+	addToMetricMap(chassisMetrics, ChassisSubsystem, "fan_health", "fan health on this chassis component,"+CommonHealthHelp, ChassisFanLabelNames)
+	addToMetricMap(chassisMetrics, ChassisSubsystem, "fan_state", "fan state on this chassis component,"+CommonStateHelp, ChassisFanLabelNames)
 	addToMetricMap(chassisMetrics, ChassisSubsystem, "fan_rpm", "fan RPM or percentage on this chassis component", ChassisFanLabelNames)
 	addToMetricMap(chassisMetrics, ChassisSubsystem, "fan_rpm_percentage", "fan RPM, as a percentage of the min-max RPMs possible, on this chassis component", ChassisFanLabelNames)
 	addToMetricMap(chassisMetrics, ChassisSubsystem, "fan_rpm_min", "lowest possible fan RPM or percentage, on this chassis component", ChassisFanLabelNames)
@@ -62,25 +63,25 @@ func createChassisMetricMap() map[string]Metric {
 	addToMetricMap(chassisMetrics, ChassisSubsystem, "fan_rpm_upper_threshold_non_critical", "threshold above the normal range fan RPM or percentage, but not critical, on this chassis component", ChassisFanLabelNames)
 	addToMetricMap(chassisMetrics, ChassisSubsystem, "fan_rpm_upper_threshold_fatal", "threshold above the normal range fan RPM or percentage, and is fatal, on this chassis component", ChassisFanLabelNames)
 
-	addToMetricMap(chassisMetrics, ChassisSubsystem, "power_voltage_state", fmt.Sprintf("power voltage state of chassis component,%s", CommonStateHelp), ChassisPowerVoltageLabelNames)
+	addToMetricMap(chassisMetrics, ChassisSubsystem, "power_voltage_state", "power voltage state of chassis component,"+CommonStateHelp, ChassisPowerVoltageLabelNames)
 	addToMetricMap(chassisMetrics, ChassisSubsystem, "power_voltage_volts", "power voltage volts number of chassis component", ChassisPowerVoltageLabelNames)
 	addToMetricMap(chassisMetrics, ChassisSubsystem, "power_average_consumed_watts", "power wattage watts number of chassis component", ChassisPowerVoltageLabelNames)
 
-	addToMetricMap(chassisMetrics, ChassisSubsystem, "power_powersupply_state", fmt.Sprintf("powersupply state of chassis component,%s", CommonStateHelp), ChassisPowerSupplyLabelNames)
-	addToMetricMap(chassisMetrics, ChassisSubsystem, "power_powersupply_health", fmt.Sprintf("powersupply health of chassis component,%s", CommonHealthHelp), ChassisPowerSupplyLabelNames)
+	addToMetricMap(chassisMetrics, ChassisSubsystem, "power_powersupply_state", "powersupply state of chassis component,"+CommonStateHelp, ChassisPowerSupplyLabelNames)
+	addToMetricMap(chassisMetrics, ChassisSubsystem, "power_powersupply_health", "powersupply health of chassis component,"+CommonHealthHelp, ChassisPowerSupplyLabelNames)
 	addToMetricMap(chassisMetrics, ChassisSubsystem, "power_powersupply_power_efficiency_percentage", "rated efficiency, as a percentage, of the associated power supply on this chassis", ChassisPowerSupplyLabelNames)
 	addToMetricMap(chassisMetrics, ChassisSubsystem, "power_powersupply_last_power_output_watts", "average power output, measured in Watts, of the associated power supply on this chassis", ChassisPowerSupplyLabelNames)
 	addToMetricMap(chassisMetrics, ChassisSubsystem, "power_powersupply_power_input_watts", "measured input power, in Watts, of powersupply on this chassis", ChassisPowerSupplyLabelNames)
 	addToMetricMap(chassisMetrics, ChassisSubsystem, "power_powersupply_power_output_watts", "measured output power, in Watts, of powersupply on this chassis", ChassisPowerSupplyLabelNames)
 	addToMetricMap(chassisMetrics, ChassisSubsystem, "power_powersupply_power_capacity_watts", "power_capacity_watts of powersupply on this chassis", ChassisPowerSupplyLabelNames)
 
-	addToMetricMap(chassisMetrics, ChassisSubsystem, "network_adapter_state", fmt.Sprintf("chassis network adapter state,%s", CommonStateHelp), ChassisNetworkAdapterLabelNames)
-	addToMetricMap(chassisMetrics, ChassisSubsystem, "network_adapter_health_state", fmt.Sprintf("chassis network adapter health state,%s", CommonHealthHelp), ChassisNetworkAdapterLabelNames)
+	addToMetricMap(chassisMetrics, ChassisSubsystem, "network_adapter_state", "chassis network adapter state,"+CommonStateHelp, ChassisNetworkAdapterLabelNames)
+	addToMetricMap(chassisMetrics, ChassisSubsystem, "network_adapter_health_state", "chassis network adapter health state,"+CommonHealthHelp, ChassisNetworkAdapterLabelNames)
 
-	addToMetricMap(chassisMetrics, ChassisSubsystem, "network_port_state", fmt.Sprintf("chassis network port state,%s", CommonStateHelp), ChassisNetworkPortLabelNames)
-	addToMetricMap(chassisMetrics, ChassisSubsystem, "network_port_health_state", fmt.Sprintf("chassis network port health state,%s", CommonHealthHelp), ChassisNetworkPortLabelNames)
-	addToMetricMap(chassisMetrics, ChassisSubsystem, "network_port_link_state", fmt.Sprintf("chassis network port link state state,%s", CommonPortLinkHelp), ChassisNetworkPortLabelNames)
-	addToMetricMap(chassisMetrics, ChassisSubsystem, "physical_security_sensor_state", fmt.Sprintf("indicates the known state of the physical security sensor, such as if it is hardware intrusion detected,%s", CommonIntrusionSensorHelp), ChassisPhysicalSecurityLabelNames)
+	addToMetricMap(chassisMetrics, ChassisSubsystem, "network_port_state", "chassis network port state,"+CommonStateHelp, ChassisNetworkPortLabelNames)
+	addToMetricMap(chassisMetrics, ChassisSubsystem, "network_port_health_state", "chassis network port health state,"+CommonHealthHelp, ChassisNetworkPortLabelNames)
+	addToMetricMap(chassisMetrics, ChassisSubsystem, "network_port_link_state", "chassis network port link state state,"+CommonPortLinkHelp, ChassisNetworkPortLabelNames)
+	addToMetricMap(chassisMetrics, ChassisSubsystem, "physical_security_sensor_state", "indicates the known state of the physical security sensor, such as if it is hardware intrusion detected,"+CommonIntrusionSensorHelp, ChassisPhysicalSecurityLabelNames)
 
 	//addToMetricMap(chassisMetrics, ChassisSubsystem, "log_service_state", fmt.Sprintf("chassis log service state,%s", CommonStateHelp), ChassisLogServiceLabelNames)
 	//addToMetricMap(chassisMetrics, ChassisSubsystem, "log_service_health_state", fmt.Sprintf("chassis log service health state,%s", CommonHealthHelp), ChassisLogServiceLabelNames)
@@ -226,9 +227,10 @@ func (c *ChassisCollector) Collect(ch chan<- prometheus.Metric) {
 			}
 
 			physicalSecurity := chassis.PhysicalSecurity
-			if physicalSecurity != (redfish.PhysicalSecurity{}) {
+			intrusionSensorNumber := valueOrZero(physicalSecurity.IntrusionSensorNumber) //nolint:staticcheck // Older firmware sends this field, which supplies the existing metric label.
+			if physicalSecurity.IntrusionSensor != "" || physicalSecurity.IntrusionSensorReArm != "" || intrusionSensorNumber != 0 {
 				physicalSecurityIntrusionSensor := physicalSecurity.IntrusionSensor
-				physicalSecurityIntrusionSensorNumber := fmt.Sprint(physicalSecurity.IntrusionSensorNumber)
+				physicalSecurityIntrusionSensorNumber := strconv.Itoa(intrusionSensorNumber)
 				physicalSecurityIntrusionSensorReArmMethod := string(physicalSecurity.IntrusionSensorReArm)
 
 				if phySecIntrusionSensor, ok := parsePhySecIntrusionSensor(physicalSecurityIntrusionSensor); ok {
@@ -260,7 +262,7 @@ func (c *ChassisCollector) Collect(ch chan<- prometheus.Metric) {
 	c.collectorScrapeStatus.WithLabelValues("chassis").Set(float64(1))
 }
 
-func parseChassisTemperature(ch chan<- prometheus.Metric, chassisID string, chassisTemperature redfish.Temperature, wg *sync.WaitGroup) {
+func parseChassisTemperature(ch chan<- prometheus.Metric, chassisID string, chassisTemperature schemas.Temperature, wg *sync.WaitGroup) {
 	defer wg.Done()
 	chassisTemperatureSensorName := chassisTemperature.Name
 	chassisTemperatureSensorID := chassisTemperature.MemberID
@@ -279,37 +281,35 @@ func parseChassisTemperature(ch chan<- prometheus.Metric, chassisID string, chas
 		ch <- prometheus.MustNewConstMetric(chassisMetrics["chassis_temperature_sensor_state"].desc, prometheus.GaugeValue, chassisTemperatureStatusStateValue, chassisTemperatureLabelvalues...)
 	}
 
-	chassisTemperatureReadingCelsius := chassisTemperature.ReadingCelsius
+	chassisTemperatureReadingCelsius := valueOrZero(chassisTemperature.ReadingCelsius)
 	ch <- prometheus.MustNewConstMetric(chassisMetrics["chassis_temperature_celsius"].desc, prometheus.GaugeValue, float64(chassisTemperatureReadingCelsius), chassisTemperatureLabelvalues...)
 }
 
-func parseChassisFan(ch chan<- prometheus.Metric, chassisID string, chassisFan redfish.Fan, wg *sync.WaitGroup) {
+func parseChassisFan(ch chan<- prometheus.Metric, chassisID string, chassisFan schemas.ThermalFan, wg *sync.WaitGroup) {
 	defer wg.Done()
 	chassisFanID := chassisFan.MemberID
 	chassisFanName := chassisFan.Name
 	chassisFanStaus := chassisFan.Status
 	chassisFanStausHealth := chassisFanStaus.Health
 	chassisFanStausState := chassisFanStaus.State
-	chassisFanRPM := float64(chassisFan.Reading)
+	chassisFanRPM := float64(valueOrZero(chassisFan.Reading))
 	chassisFanUnit := chassisFan.ReadingUnits
-	chassisFanRPMLowerCriticalThreshold := float64(chassisFan.LowerThresholdCritical)
-	chassisFanRPMUpperCriticalThreshold := float64(chassisFan.UpperThresholdCritical)
-	chassisFanRPMLowerFatalThreshold := float64(chassisFan.LowerThresholdFatal)
-	chassisFanRPMUpperFatalThreshold := float64(chassisFan.UpperThresholdFatal)
-	chassisFanRPMMin := float64(chassisFan.MinReadingRange)
-	chassisFanRPMMax := float64(chassisFan.MaxReadingRange)
+	chassisFanRPMLowerCriticalThreshold := float64(valueOrZero(chassisFan.LowerThresholdCritical))
+	chassisFanRPMUpperCriticalThreshold := float64(valueOrZero(chassisFan.UpperThresholdCritical))
+	chassisFanRPMLowerFatalThreshold := float64(valueOrZero(chassisFan.LowerThresholdFatal))
+	chassisFanRPMUpperFatalThreshold := float64(valueOrZero(chassisFan.UpperThresholdFatal))
+	chassisFanRPMMin := float64(valueOrZero(chassisFan.MinReadingRange))
+	chassisFanRPMMax := float64(valueOrZero(chassisFan.MaxReadingRange))
 
 	chassisFanPercentage := chassisFanRPM
-	if chassisFanUnit != redfish.PercentReadingUnits {
+	if chassisFanUnit != schemas.PercentReadingUnits {
 		// Some vendors (e.g. PowerEdge C6420) report null RPMs for Min/Max, as well as Lower/UpperFatal,
-		// but provide Lower/UpperCritical, so use largest non-null for max. However, we can't know if
-		// min is null (reported as zero by gofish) or just zero, so we'll have to assume a min of zero
-		// if Min is not reported...
-		min := chassisFanRPMMin
-		max := math.Max(math.Max(chassisFanRPMMax, chassisFanRPMUpperFatalThreshold), chassisFanRPMUpperCriticalThreshold)
+		// but provide Lower/UpperCritical, so use largest non-null for max. Missing
+		// and zero minimum readings are both treated as zero.
+		maxRPM := math.Max(math.Max(chassisFanRPMMax, chassisFanRPMUpperFatalThreshold), chassisFanRPMUpperCriticalThreshold)
 		chassisFanPercentage = 0
-		if max != 0 {
-			chassisFanPercentage = float64((chassisFanRPM+min)/max) * 100
+		if maxRPM != 0 {
+			chassisFanPercentage = float64((chassisFanRPM+chassisFanRPMMin)/maxRPM) * 100
 		}
 	}
 
@@ -333,11 +333,11 @@ func parseChassisFan(ch chan<- prometheus.Metric, chassisID string, chassisFan r
 	ch <- prometheus.MustNewConstMetric(chassisMetrics["chassis_fan_rpm_upper_threshold_fatal"].desc, prometheus.GaugeValue, chassisFanRPMUpperFatalThreshold, chassisFanLabelvalues...)
 }
 
-func parseChassisPowerInfoVoltage(ch chan<- prometheus.Metric, chassisID string, chassisPowerInfoVoltage redfish.Voltage, wg *sync.WaitGroup) {
+func parseChassisPowerInfoVoltage(ch chan<- prometheus.Metric, chassisID string, chassisPowerInfoVoltage schemas.Voltage, wg *sync.WaitGroup) {
 	defer wg.Done()
 	chassisPowerInfoVoltageName := chassisPowerInfoVoltage.Name
 	chassisPowerInfoVoltageID := chassisPowerInfoVoltage.MemberID
-	chassisPowerInfoVoltageNameReadingVolts := chassisPowerInfoVoltage.ReadingVolts
+	chassisPowerInfoVoltageNameReadingVolts := valueOrZero(chassisPowerInfoVoltage.ReadingVolts)
 	chassisPowerInfoVoltageState := chassisPowerInfoVoltage.Status.State
 	chassisPowerVoltageLabelvalues := []string{"power_voltage", chassisID, chassisPowerInfoVoltageName, chassisPowerInfoVoltageID}
 	if chassisPowerInfoVoltageStateValue, ok := parseCommonStatusState(chassisPowerInfoVoltageState); ok {
@@ -346,24 +346,24 @@ func parseChassisPowerInfoVoltage(ch chan<- prometheus.Metric, chassisID string,
 	ch <- prometheus.MustNewConstMetric(chassisMetrics["chassis_power_voltage_volts"].desc, prometheus.GaugeValue, float64(chassisPowerInfoVoltageNameReadingVolts), chassisPowerVoltageLabelvalues...)
 }
 
-func parseChassisPowerInfoPowerControl(ch chan<- prometheus.Metric, chassisID string, chassisPowerInfoPowerControl redfish.PowerControl, wg *sync.WaitGroup) {
+func parseChassisPowerInfoPowerControl(ch chan<- prometheus.Metric, chassisID string, chassisPowerInfoPowerControl schemas.PowerControl, wg *sync.WaitGroup) {
 	defer wg.Done()
 	name := chassisPowerInfoPowerControl.Name
 	id := chassisPowerInfoPowerControl.MemberID
 	pm := chassisPowerInfoPowerControl.PowerMetrics
 	chassisPowerVoltageLabelvalues := []string{"power_wattage", chassisID, name, id}
-	ch <- prometheus.MustNewConstMetric(chassisMetrics["chassis_power_average_consumed_watts"].desc, prometheus.GaugeValue, float64(pm.AverageConsumedWatts), chassisPowerVoltageLabelvalues...)
+	ch <- prometheus.MustNewConstMetric(chassisMetrics["chassis_power_average_consumed_watts"].desc, prometheus.GaugeValue, float64(valueOrZero(pm.AverageConsumedWatts)), chassisPowerVoltageLabelvalues...)
 }
 
-func parseChassisPowerInfoPowerSupply(ch chan<- prometheus.Metric, chassisID string, chassisPowerInfoPowerSupply redfish.PowerSupply, wg *sync.WaitGroup) {
+func parseChassisPowerInfoPowerSupply(ch chan<- prometheus.Metric, chassisID string, chassisPowerInfoPowerSupply schemas.PowerSupply, wg *sync.WaitGroup) {
 	defer wg.Done()
 	chassisPowerInfoPowerSupplyName := chassisPowerInfoPowerSupply.Name
 	chassisPowerInfoPowerSupplyID := chassisPowerInfoPowerSupply.MemberID
-	chassisPowerInfoPowerSupplyEfficiencyPercent := chassisPowerInfoPowerSupply.EfficiencyPercent
-	chassisPowerInfoPowerSupplyPowerCapacityWatts := chassisPowerInfoPowerSupply.PowerCapacityWatts
-	chassisPowerInfoPowerSupplyPowerInputWatts := chassisPowerInfoPowerSupply.PowerInputWatts
-	chassisPowerInfoPowerSupplyPowerOutputWatts := chassisPowerInfoPowerSupply.PowerOutputWatts
-	chassisPowerInfoPowerSupplyLastPowerOutputWatts := chassisPowerInfoPowerSupply.LastPowerOutputWatts
+	chassisPowerInfoPowerSupplyEfficiencyPercent := valueOrZero(chassisPowerInfoPowerSupply.EfficiencyPercent)
+	chassisPowerInfoPowerSupplyPowerCapacityWatts := valueOrZero(chassisPowerInfoPowerSupply.PowerCapacityWatts)
+	chassisPowerInfoPowerSupplyPowerInputWatts := valueOrZero(chassisPowerInfoPowerSupply.PowerInputWatts)
+	chassisPowerInfoPowerSupplyPowerOutputWatts := valueOrZero(chassisPowerInfoPowerSupply.PowerOutputWatts)
+	chassisPowerInfoPowerSupplyLastPowerOutputWatts := valueOrZero(chassisPowerInfoPowerSupply.LastPowerOutputWatts)
 
 	chassisPowerInfoPowerSupplyState := chassisPowerInfoPowerSupply.Status.State
 	chassisPowerInfoPowerSupplyHealth := chassisPowerInfoPowerSupply.Status.Health
@@ -381,7 +381,7 @@ func parseChassisPowerInfoPowerSupply(ch chan<- prometheus.Metric, chassisID str
 	ch <- prometheus.MustNewConstMetric(chassisMetrics["chassis_power_powersupply_power_output_watts"].desc, prometheus.GaugeValue, float64(chassisPowerInfoPowerSupplyPowerOutputWatts), chassisPowerSupplyLabelvalues...)
 }
 
-func parseNetworkAdapter(ch chan<- prometheus.Metric, chassisID string, networkAdapter *redfish.NetworkAdapter, wg *sync.WaitGroup) error {
+func parseNetworkAdapter(ch chan<- prometheus.Metric, chassisID string, networkAdapter *schemas.NetworkAdapter, wg *sync.WaitGroup) error {
 	defer wg.Done()
 	networkAdapterName := networkAdapter.Name
 	networkAdapterID := networkAdapter.ID
@@ -408,14 +408,14 @@ func parseNetworkAdapter(ch chan<- prometheus.Metric, chassisID string, networkA
 	return nil
 }
 
-func parseNetworkPort(ch chan<- prometheus.Metric, chassisID string, networkPort *redfish.NetworkPort, networkAdapterName string, networkAdapterID string, wg *sync.WaitGroup) {
+func parseNetworkPort(ch chan<- prometheus.Metric, chassisID string, networkPort *schemas.NetworkPort, networkAdapterName string, networkAdapterID string, wg *sync.WaitGroup) {
 	defer wg.Done()
 	networkPortName := networkPort.Name
 	networkPortID := networkPort.ID
 	networkPortState := networkPort.Status.State
 	networkLinkStatus := networkPort.LinkStatus
 	networkPortLinkType := networkPort.ActiveLinkTechnology
-	networkPortLinkSpeed := fmt.Sprintf("%d Mbps", networkPort.CurrentLinkSpeedMbps)
+	networkPortLinkSpeed := fmt.Sprintf("%d Mbps", valueOrZero(networkPort.CurrentLinkSpeedMbps))
 	networkPortHealthState := networkPort.Status.Health
 	networkPortConnectionType := networkPort.FCPortConnectionType
 	networkPhysicalPortNumber := networkPort.PhysicalPortNumber
