@@ -1,0 +1,41 @@
+pkgname=redfish_exporter
+pkgver=$(cat ../../VERSION)
+pkgrel=0
+pkgdesc="Prometheus exporter for Redfish metrics"
+arch="x86_64 aarch64"
+url="https://github.com/jenningsloy318/redfish_exporter"
+license="MIT"
+depends="openrc ca-certificates"
+pkgusers="prometheus"
+pkggroups="prometheus"
+install="$pkgname.pre-install"
+source="$pkgname.initd"
+options="!strip"
+builddir=/src
+
+build() {
+	# Use the builder's prefetched modules and the packager's home cache.
+	unset GOCACHE GOMODCACHE
+	set -- "REVERSION=$REVERSION" "BRANCH=$BRANCH"
+	if [ -n "$TIME" ]; then
+		set -- "$@" "TIME=$TIME"
+	fi
+	make -C /src build "$@"
+}
+
+check() {
+	unset GOCACHE GOMODCACHE
+	cd /src
+	go test -mod=readonly ./...
+}
+
+package() {
+	install -Dm755 /src/build/redfish_exporter "$pkgdir/usr/bin/redfish_exporter"
+	install -Dm755 "$srcdir/$pkgname.initd" "$pkgdir/etc/init.d/redfish_exporter"
+	install -Dm640 -g prometheus /src/config.yml.example \
+		"$pkgdir/etc/prometheus/redfish_exporter.yml"
+}
+
+sha512sums="
+b533d1b1ad1783c950e53be84d52aee2113e9ca8ae20ea17da53c42b88ce2f135dfdfec81c6073be20a187c6021f410e3d790689b682ca9ec6c1eb572dcfb260  redfish_exporter.initd
+"

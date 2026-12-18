@@ -2,19 +2,17 @@
 
 GO           ?= go
 GOFMT        ?= $(GO)fmt
-FIRST_GOPATH := $(firstword $(subst :, ,$(shell $(GO) env GOPATH)))
-RPM          := ./scripts/build_rpm.sh
-pkgs          = ./...
 
 BIN_DIR ?= $(shell pwd)/build
-VERSION ?= $(shell cat VERSION)
+override VERSION = $(shell cat VERSION)
 REVERSION ?=$(shell git log -1 --pretty="%H")
 BRANCH ?=$(shell git rev-parse --abbrev-ref HEAD)
-TIME ?=$(shell date --rfc-3339=seconds)
-DOCKER := $(shell { command -v podman || command -v docker; } 2>/dev/null)
+TIME ?= $(shell date -u '+%Y-%m-%dT%H:%M:%SZ')
+DOCKER ?= docker
+IMAGE ?= redfish-exporter:local
 
 
-all:  fmt style build docker-build docker-rpm
+all: fmt style build docker-build docker-apk
 
 style:
 	@echo ">> checking code style"
@@ -30,34 +28,20 @@ check_license:
                exit 1; \
        fi
 
-build: |
+build:
 	@echo ">> building binaries"
 	$(GO) build -o build/redfish_exporter -ldflags  '-X "main.Version=$(VERSION)" -X  "main.BuildRevision=$(REVERSION)" -X  "main.BuildBranch=$(BRANCH)" -X "main.BuildTime=$(TIME)"'
 
-docker-build-centos7:
-	$(DOCKER) run -v `pwd`:/go/src/github.com/jenningsloy318/redfish_exporter  -w /go/src/github.com/jenningsloy318/redfish_exporter docker.io/jenningsloy318/prom-builder:centos7  /bin/bash -c "yum update -y && make build"
-
-
-docker-build-centos8:
-	$(DOCKER) run -v `pwd`:/go/src/github.com/jenningsloy318/redfish_exporter  -w /go/src/github.com/jenningsloy318/redfish_exporter docker.io/jenningsloy318/prom-builder:centos8  /bin/bash -c "yum update -y && make build"
-
 docker-build:
-	make docker-build-centos7
-	make docker-build-centos8
+	$(DOCKER) buildx build --pull --load --target runtime -t "$(IMAGE)" \
+		--build-arg REVERSION="$(REVERSION)" --build-arg BRANCH="$(BRANCH)" --build-arg TIME="$(TIME)" .
 
-rpm: | build
-	@echo ">> building binaries"
-	$(RPM)
+docker-apk:
+	$(DOCKER) buildx build --pull --target apk-artifacts --output type=local,dest=build/apk \
+		--build-arg REVERSION="$(REVERSION)" --build-arg BRANCH="$(BRANCH)" --build-arg TIME="$(TIME)" .
 
-docker-rpm-centos7:
-	$(DOCKER) run -v `pwd`:/go/src/github.com/jenningsloy318/redfish_exporter  -w /go/src/github.com/jenningsloy318/redfish_exporter docker.io/jenningsloy318/prom-builder:centos7  /bin/bash -c "yum update -y && make rpm"
-
-docker-rpm-centos8:
-	$(DOCKER) run -v `pwd`:/go/src/github.com/jenningsloy318/redfish_exporter  -w /go/src/github.com/jenningsloy318/redfish_exporter docker.io/jenningsloy318/prom-builder:centos8  /bin/bash -c "yum update -y && make rpm"
-
-docker-rpm:
-	make docker-rpm-centos7
-	make docker-rpm-centos8
+lint:
+	$(DOCKER) buildx build --pull --target lint .
 
 fmt:
 	@echo ">> format code style"
@@ -66,4 +50,4 @@ fmt:
 clean:
 	rm -rf $(BIN_DIR)
 
-.PHONY: all style check_license fmt build fmt build rpm docker-build docker-rpm
+.PHONY: all style check_license build docker-build docker-apk lint fmt clean

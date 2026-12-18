@@ -1,0 +1,50 @@
+version: "2"
+
+linters:
+  # Keep dormant collectors and published metric names out of the lint policy.
+  default: none
+  enable:
+    - asasalint
+    - asciicheck
+    - bidichk
+    - bodyclose
+    - canonicalheader
+    - containedctx
+    - contextcheck
+    - copyloopvar
+    - durationcheck
+    - errcheck
+    - errchkjson
+    - errorlint
+    - fatcontext
+    - forcetypeassert
+    - gocheckcompilerdirectives
+    - gocritic
+    - gomoddirectives
+    - goprintffuncname
+    - gosec
+    - govet
+    - ineffassign
+    - makezero
+    - mirror
+    - modernize
+    - musttag
+    - nilnesserr
+    - noctx
+    - nolintlint
+    - nosprintfhostport
+    - perfsprint
+    - predeclared
+    - recvcheck
+    - staticcheck
+    - unconvert
+    - usestdlibvars
+  settings:
+    gocritic:
+      # Avoid rewriting disabled collector blocks or requiring a particular branch style.
+      disabled-checks:
+        - commentFormatting
+        - ifElseChain
+    nolintlint:
+      require-explanation: true
+      require-specific: true

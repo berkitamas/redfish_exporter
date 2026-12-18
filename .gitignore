@@ -15,6 +15,7 @@ build/
 
 *.yml
 *.yaml
+!/.golangci.yml
 
 redfish_exporter
 

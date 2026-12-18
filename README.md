@@ -22,21 +22,29 @@ condition that is discussed in [this issue][2].
 
 ## Building
 
-To build the redfish_exporter executable run the command:
+Build the native executable at `build/redfish_exporter`:
 ```sh
 make build
 ```
 
-or build in centos 7 docker image
+With Docker and Buildx, build and load the Alpine-based image `redfish-exporter:local`:
 ```sh
-make docker-build-centos7
+make docker-build
 ```
 
-or build in centos 8 docker image
+Build a signed Alpine package for x86_64 or aarch64:
 ```sh
-make docker-build-centos8
+make docker-apk
 ```
-or we can also build a docker image  using [Dockerfile](./Dockerfile)
+
+The package (`redfish_exporter-<version>-r0.apk`) and its public signing key
+(`redfish-local.rsa.pub`) are written to `build/apk/`. The key is generated for
+the local build, not a release signing identity.
+
+With Docker and Buildx, run the same Go lint checks as CI:
+```sh
+make lint
+```
 
 ## Running
 - running directly on linux
@@ -49,6 +57,24 @@ or we can also build a docker image  using [Dockerfile](./Dockerfile)
 - running in container
   
   Also if you build it as a docker image, you can also run in container, just remember to replace your config  `/etc/prometheus/redfish_exporter.yml` in container
+
+### Installing on Alpine with OpenRC
+
+On an Alpine 3.25 system of the same architecture, run the following as root
+from the checkout. Only trust the public key from a package build you trust:
+
+```sh
+cp build/apk/redfish-local.rsa.pub /etc/apk/keys/
+apk add ./build/apk/redfish_exporter-"$(cat VERSION)"-r0.apk
+```
+
+Edit `/etc/prometheus/redfish_exporter.yml`, then enable and start the service:
+
+```sh
+rc-update add redfish_exporter default
+rc-service redfish_exporter start
+```
+
 ## Scraping
 
 We can get the metrics via
